@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Приведение подобных слагаемых</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #fffaf7;
+      --card: #ffffff;
+      --accent: #ffb6b9;
+      --accent2: #a3d2ca;
+      --text: #5a3e36;
+      --good: #9dd9d2;
+      --bad: #ff6f61;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .game-container {
+      width: 100%;
+      max-width: 900px;
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: var(--accent);
+      font-size: clamp(1.4rem, 2vw, 2rem);
+    }
+    .progress-bar {
+      height: 12px;
+      background: #eee;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent2);
+      width: 0%;
+      transition: width 0.5s;
+    }
+    .task-card {
+      background: var(--bg);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      text-align: center;
+      font-size: clamp(1rem, 1.5vw, 1.2rem);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    .option {
+      background: var(--card);
+      padding: 10px 16px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      cursor: pointer;
+      transition: transform 0.2s, background 0.3s;
+    }
+    .option:hover {
+      transform: scale(1.05);
+      background: var(--accent2);
+    }
+    .dropzone {
+      border: 2px dashed var(--accent);
+      border-radius: 12px;
+      padding: 20px;
+      min-height: 80px;
+      flex: 1;
+    }
+    .dropzone b { display: block; margin-bottom: 8px; }
+    .dropzones-container {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.3s;
+      align-self: center;
+    }
+    .btn:hover { background: var(--bad); }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--good);
+      padding: 10px 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .toast.show { opacity: 1; }
+    footer {
+      text-align: center;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      color: var(--accent);
+    }
+    .option.selected { outline: 3px solid var(--accent2); }
+
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1>🎨 Приведение подобных слагаемых</h1>
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+    <div id="task" class="task-card"></div>
+    <button id="next" class="btn">Следующее</button>
+    <footer>тгк: @lera_easy_math — сделано с любовью ❤️</footer>
+  </div>
+  <div class="toast" id="toast">Молодец!</div>
+
+  <script>
+    const tasks = [
+      { type:'choice', question:'Какие слагаемые подобные в выражении 3x + 5y + 2x?', options:['3x и 5y','3x и 2x','5y и 2x'], answer:'3x и 2x' },
+      { type:'drag', question:'Раздели подобные слагаемые: 4a + 7b + 2a + 3b', terms:['4a','7b','2a','3b'], groups:['a','b'] },
+      { type:'choice', question:'В корзине 2x яблок и ещё 3x яблок. Сколько всего яблок?', options:['5 яблок','5x яблок','6x яблок'], answer:'5x яблок' },
+      { type:'choice', question:'Реши: 2x + 3x = 15', options:['x=3','x=5','x=15'], answer:'x=3' },
+
+      { type:'drag', question:'Большая сортировка: разложи по группам',
+        terms:['3x^2','-x^2','2x','5','-3x','-5','4xy','-2xy','7','y','-y','x^2','3y','-4x','12','-x','xy','-3y'],
+        groups:['x^2','x','y','xy','число без букв'] },
+
+      { type:'match', question:'Сопоставь выражение и результат после приведения подобных',
+        pairs:[
+          ['2x + 3x','5x'],
+          ['5y - 2y','3y'],
+          ['x + x + x','3x'],
+          ['4a - a','3a'],
+          ['2xy + 5xy - xy','6xy'],
+          ['7 - 2 + 5','10']
+        ] },
+
+      { type:'choice', question:'Реши уравнение: 4x + 3 − 2x + 5 = 18', options:['x = 5','x = 3','x = 2'], answer:'x = 5' },
+      { type:'choice', question:'Реши уравнение: 7x − 3 + x = 12', options:['x = 15/8','x = 8/15','x = 2'], answer:'x = 15/8' },
+
+      { type:'multichoice', question:'Выбери ВСЕ пары подобных слагаемых:', items:['2a^2b и 3a^2b','-5ab^2 и 7ab','4xy и -9xy','x^2y и xy^2'], correct:[0,2], help:'Подобные — одинаковые буквы с одинаковыми степенями.' }
+    ];
+
+    let current = 0;
+    const taskBox = document.getElementById('task');
+    const nextBtn = document.getElementById('next');
+    const progressFill = document.getElementById('progress');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),1500); }
+
+    function renderTask(){
+      const t = tasks[current];
+      taskBox.innerHTML = `<div>${t.question}</div>`;
+
+      if(t.type==='choice'){
+        const box=document.createElement('div'); box.className='options';
+        t.options.forEach(opt=>{
+          const btn=document.createElement('div'); btn.className='option'; btn.textContent=opt;
+          btn.addEventListener('click',()=>{ if(opt===t.answer){showToast('Верно!'); nextBtn.style.display='block';} else showToast('Попробуй ещё!'); });
+          box.appendChild(btn);
+        });
+        taskBox.appendChild(box);
+      }
+
+      if(t.type==='drag'){
+  // Сделаем источник тоже drop-зоной, чтобы можно было вернуть
+  const dzWrap=document.createElement('div');
+  dzWrap.style.display='grid';
+  dzWrap.style.gridTemplateColumns='repeat(auto-fit, minmax(160px,1fr))';
+  dzWrap.style.gap='12px';
+
+  const termsBox=document.createElement('div');
+  termsBox.className='dropzone';
+  termsBox.dataset.group='source';
+  termsBox.innerHTML='<b>термы</b>';
+  const termsRow=document.createElement('div');
+  termsRow.className='options';
+  termsRow.style.marginTop='8px';
+  termsBox.appendChild(termsRow);
+
+  // Группы-приёмники
+  t.groups.forEach(g=>{
+    const dz=document.createElement('div');
+    dz.className='dropzone';
+    dz.dataset.group=g;
+    dz.innerHTML=`<b>${g}</b>`;
+    const row=document.createElement('div');
+    row.className='options';
+    row.style.marginTop='8px';
+    dz.appendChild(row);
+    dzWrap.appendChild(dz);
+  });
+
+  // Карточки-термы
+  let selectedChip=null; // для тач-режима (tap->tap)
+  const shuffled=[...(t.terms||[])].sort(()=>Math.random()-0.5);
+  shuffled.forEach(term=>{
+    const el=document.createElement('div');
+    el.className='option';
+    el.textContent=term;
+    el.draggable=true;
+
+    // Drag (desktop)
+    el.addEventListener('dragstart',e=>{
+      window.__dragEl=el;
+      e.dataTransfer.setData('text/plain', term);
+    });
+
+    // Tap select (touch/mobile)
+    el.addEventListener('click',()=>{
+      if(selectedChip===el){
+        el.classList.remove('selected');
+        selectedChip=null;
+        return;
+      }
+      if(selectedChip) selectedChip.classList.remove('selected');
+      selectedChip=el;
+      el.classList.add('selected');
+    });
+
+    termsRow.appendChild(el);
+  });
+
+  taskBox.appendChild(termsBox);
+  taskBox.appendChild(dzWrap);
+
+  function detectGroup(term, groups){
+    const s=(term||'').toLowerCase();
+    if(groups.includes('xy') && s.includes('xy')) return 'xy';
+    if(groups.includes('x^2') && s.includes('x^2')) return 'x^2';
+    if(groups.includes('y^2') && s.includes('y^2')) return 'y^2';
+    if(groups.includes('x') && s.includes('x') && !s.includes('y') && !s.includes('^2')) return 'x';
+    if(groups.includes('y') && s.includes('y') && !s.includes('x') && !s.includes('^2')) return 'y';
+    if(groups.includes('a') && s.includes('a') && !s.includes('b')) return 'a';
+    if(groups.includes('b') && s.includes('b') && !s.includes('a')) return 'b';
+    if(groups.includes('число без букв') && !s.match(/[a-zа-я]/i)) return 'число без букв';
+    return '';
+  }
+
+  function checkAll(){
+    const dzs=[...taskBox.querySelectorAll('.dropzone')].filter(z=>z.dataset.group!=='source');
+    let ok=true, totalPlaced=0;
+    dzs.forEach(dz=>{
+      const group=dz.dataset.group;
+      const items=[...dz.querySelectorAll('.option')];
+      items.forEach(it=>{
+        totalPlaced++;
+        const term=it.textContent.trim();
+        const need=detectGroup(term, t.groups);
+        if(need!==group) ok=false;
+      });
+    });
+    if(totalPlaced===(t.terms?.length||0)){
+      if(ok){ showToast('Идеально!'); nextBtn.style.display='block'; }
+      else   { showToast('Есть ошибки — перетащи и проверь снова'); }
+    }
+  }
+
+  function wireZone(dz){
+    // Drop (desktop)
+    dz.addEventListener('dragover',e=>e.preventDefault());
+    dz.addEventListener('drop',e=>{
+      e.preventDefault();
+      const el = window.__dragEl || [...taskBox.querySelectorAll('.option')].find(o=>o.textContent===e.dataTransfer.getData('text/plain'));
+      if(!el) return;
+      if(dz.dataset.group==='source'){
+        termsRow.appendChild(el);
+      } else {
+        (dz.querySelector('.options')||dz).appendChild(el);
+      }
+      el.classList.remove('selected');
+      selectedChip=null;
+      window.__dragEl=null;
+      checkAll();
+    });
+
+    // Tap-to-place (touch)
+    dz.addEventListener('click',()=>{
+      if(!selectedChip) return;
+      if(dz.dataset.group==='source'){
+        termsRow.appendChild(selectedChip);
+      } else {
+        (dz.querySelector('.options')||dz).appendChild(selectedChip);
+      }
+      selectedChip.classList.remove('selected');
+      selectedChip=null;
+      checkAll();
+    });
+  }
+
+  // Подключаем зоны
+  wireZone(termsBox);
+  dzWrap.querySelectorAll('.dropzone').forEach(wireZone);
+
+  // Кнопки
+  const ctrl=document.createElement('div');
+  ctrl.style.display='flex';
+  ctrl.style.gap='10px';
+  ctrl.style.justifyContent='center';
+  ctrl.style.marginTop='6px';
+
+  const reset=document.createElement('button');
+  reset.className='btn';
+  reset.textContent='Сбросить раскладку';
+  reset.addEventListener('click',()=>renderTask());
+
+  const verify=document.createElement('button');
+  verify.className='btn';
+  verify.style.background='var(--accent2)';
+  verify.textContent='Проверить';
+  verify.addEventListener('click',checkAll);
+
+  ctrl.appendChild(reset);
+  ctrl.appendChild(verify);
+  taskBox.appendChild(ctrl);
+}
+
+  
+
+      if(t.type==='multichoice'){
+        if(t.help){ const help=document.createElement('div'); help.style.opacity='0.8'; help.style.fontSize='0.95em'; help.textContent=t.help; taskBox.appendChild(help); }
+        const box=document.createElement('div'); box.className='options';
+        const selected=new Set();
+        t.items.forEach((txt,idx)=>{ const chip=document.createElement('div'); chip.className='option'; chip.textContent=txt; chip.addEventListener('click',()=>{ if(selected.has(idx)){selected.delete(idx); chip.style.background='';} else {selected.add(idx); chip.style.background='var(--accent2)';} }); box.appendChild(chip); });
+        const btn=document.createElement('button'); btn.className='btn check-btn'; btn.textContent='Проверить';
+        btn.addEventListener('click',()=>{ const correct=new Set(t.correct); const same=correct.size===selected.size&&[...correct].every(i=>selected.has(i)); if(same){showToast('Идеально!'); nextBtn.style.display='block';} else {showToast('Не все пары верны. Проверь степени.');} });
+        taskBox.appendChild(box); taskBox.appendChild(btn);
+      }
+
+      if(t.type==='match'){
+        const left = t.pairs.map(p=>p[0]);
+        const right = t.pairs.map(p=>p[1]);
+        const rightShuffled = [...right].sort(()=>Math.random()-0.5);
+        const wrap = document.createElement('div');
+        wrap.style.display='grid'; wrap.style.gridTemplateColumns='1fr 1fr'; wrap.style.gap='12px';
+        const colL=document.createElement('div'); const colR=document.createElement('div');
+        const titleL=document.createElement('div'); titleL.style.opacity='0.7'; titleL.textContent='Выражение';
+        const titleR=document.createElement('div'); titleR.style.opacity='0.7'; titleR.textContent='Результат';
+        colL.appendChild(titleL); colR.appendChild(titleR);
+        wrap.appendChild(colL); wrap.appendChild(colR);
+
+        let selectedL=null, solved=0;
+        function makeCard(txt, side){
+          const c=document.createElement('div'); c.className='option'; c.textContent=txt; c.style.textAlign='center';
+          c.addEventListener('click',()=>{
+            if(c.dataset.locked) return;
+            if(side==='L'){
+              [...colL.querySelectorAll('.option')].forEach(o=>o.style.outline='');
+              c.style.outline='3px solid var(--accent2)'; selectedL=c;
+            } else {
+              if(!selectedL){ showToast('Сначала выбери выражение слева'); return; }
+              const pair = t.pairs.find(p=>p[0]===selectedL.textContent);
+              if(pair && pair[1]===c.textContent){
+                selectedL.dataset.locked='1'; c.dataset.locked='1';
+                selectedL.style.background='var(--accent2)'; c.style.background='var(--accent2)';
+                selectedL.style.opacity='0.9'; c.style.opacity='0.9';
+                selectedL.style.outline=''; solved++;
+                showToast('Совпало!');
+                if(solved===t.pairs.length){ nextBtn.style.display='block'; showToast('Все пары собраны!'); }
+              } else {
+                showToast('Не та пара');
+              }
+            }
+          });
+          return c;
+        }
+
+        left.forEach(v=> colL.appendChild(makeCard(v,'L')));
+        rightShuffled.forEach(v=> colR.appendChild(makeCard(v,'R')));
+        taskBox.appendChild(wrap);
+      }
+
+      progressFill.style.width=((current)/tasks.length*100)+'%';
+      nextBtn.style.display='none';
+    }
+
+    nextBtn.addEventListener('click',()=>{
+  current++;
+  if(current < tasks.length){
+    renderTask();
+  } else {
+    taskBox.innerHTML = '<h2>🎉 Ты прошёл все уровни!</h2>';
+    nextBtn.style.display = 'none';
+    progressFill.style.width = '100%';
+  }
+});
+
+// Стартуем первый уровень
+renderTask();
+</script>
+</body>
+</html>
